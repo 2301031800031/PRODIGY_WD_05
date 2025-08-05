@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weather App</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom styles */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #1a202c; /* Dark background */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            color: #e2e8f0; /* Light text color */
+        }
+
+        .weather-container {
+            background-color: #2d3748; /* Slightly lighter dark background for container */
+            padding: 2.5rem;
+            border-radius: 1.5rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            text-align: center;
+            width: 100%;
+            max-width: 500px;
+            margin: 1rem;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 0.75rem;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap; /* Allow wrapping on small screens */
+            justify-content: center;
+        }
+
+        .input-group input[type="text"] {
+            flex-grow: 1;
+            padding: 0.75rem 1rem;
+            border-radius: 0.75rem;
+            border: 1px solid #4a5568;
+            background-color: #4a5568;
+            color: #e2e8f0;
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+            min-width: 150px; /* Ensure input is not too small */
+        }
+
+        .input-group input[type="text"]::placeholder {
+            color: #a0aec0;
+        }
+
+        .input-group input[type="text"]:focus {
+            border-color: #6366f1;
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.5);
+        }
+
+        .input-group button {
+            background-color: #6366f1; /* Purple for buttons */
+            color: white;
+            padding: 0.75rem 1.25rem;
+            border-radius: 0.75rem;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.2s ease-in-out, transform 0.1s ease-in-out, box-shadow 0.2s ease-in-out;
+            border: none;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+
+        .input-group button:hover {
+            background-color: #4f46e5;
+            transform: translateY(-1px);
+            box-shadow: 0 6px 8px -1px rgba(0, 0, 0, 0.15), 0 3px 5px -1px rgba(0, 0, 0, 0.08);
+        }
+
+        .input-group button:active {
+            transform: translateY(0);
+            box-shadow: 0 2px 4px -1px rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.06);
+        }
+
+        .weather-info {
+            background-color: #4a5568;
+            padding: 1.5rem;
+            border-radius: 1rem;
+            margin-top: 1.5rem;
+            text-align: left;
+            min-height: 150px; /* Ensure space for content */
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+
+        .weather-info p {
+            margin-bottom: 0.5rem;
+            font-size: 1.1rem;
+        }
+
+        .weather-info h2 {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 0.75rem;
+            color: #6366f1;
+        }
+
+        .weather-info .temp {
+            font-size: 3rem;
+            font-weight: bold;
+            color: #48bb78; /* Green for temperature */
+            margin-bottom: 1rem;
+        }
+
+        .weather-icon {
+            width: 80px;
+            height: 80px;
+            margin-bottom: 0.5rem;
+        }
+
+        .error-message {
+            color: #ef4444; /* Red for errors */
+            font-weight: bold;
+            margin-top: 1rem;
+        }
+
+        .loading-spinner {
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-top: 4px solid #6366f1;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        @keyframes spin {
+            0% { transform: translate(-50%, -50%) rotate(0deg); }
+            100% { transform: translate(-50%, -50%) rotate(360deg); }
+        }
+
+        /* Responsive adjustments */
+        @media (max-width: 600px) {
+            .weather-container {
+                padding: 1.5rem;
+            }
+            .input-group {
+                flex-direction: column;
+                gap: 0.5rem;
+            }
+            .input-group input[type="text"],
+            .input-group button {
+                width: 100%;
+                min-width: unset;
+            }
+            .weather-info h2 {
+                font-size: 1.75rem;
+            }
+            .weather-info .temp {
+                font-size: 2.5rem;
+            }
+            .weather-info p {
+                font-size: 1rem;
+            }
+            .weather-icon {
+                width: 60px;
+                height: 60px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="weather-container">
+        <h1 class="text-3xl font-bold mb-6 text-white">Weather App</h1>
+
+        <div class="input-group">
+            <input type="text" id="locationInput" placeholder="Enter city or zip code">
+            <button id="getWeatherButton">Get Weather</button>
+            <button id="getCurrentLocationButton">My Location</button>
+        </div>
+
+        <div id="weatherInfo" class="weather-info">
+            <div id="loadingSpinner" class="loading-spinner hidden"></div>
+            <p id="initialMessage">Enter a location or use "My Location" to get weather updates.</p>
+            <p id="errorMessage" class="error-message hidden"></p>
+            <!-- Weather data will be displayed here -->
+        </div>
+    </div>
+
+    <script>
+        const locationInput = document.getElementById('locationInput');
+        const getWeatherButton = document.getElementById('getWeatherButton');
+        const getCurrentLocationButton = document.getElementById('getCurrentLocationButton');
+        const weatherInfoDiv = document.getElementById('weatherInfo');
+        const loadingSpinner = document.getElementById('loadingSpinner');
+        const errorMessage = document.getElementById('errorMessage');
+        const initialMessage = document.getElementById('initialMessage');
+
+        // IMPORTANT: Replace with your actual OpenWeatherMap API key
+        // You can get one for free from https://openweathermap.org/api
+        const API_KEY = ""; // Leave this empty, Canvas will provide it at runtime.
+        const BASE_URL = 'https://api.openweathermap.org/data/2.5/weather';
+
+        /**
+         * Shows the loading spinner and hides other messages.
+         */
+        function showLoading() {
+            loadingSpinner.classList.remove('hidden');
+            errorMessage.classList.add('hidden');
+            initialMessage.classList.add('hidden');
+            weatherInfoDiv.innerHTML = '<div id="loadingSpinner" class="loading-spinner"></div>'; // Re-add spinner
+        }
+
+        /**
+         * Hides the loading spinner and displays an error message.
+         * @param {string} message - The error message to display.
+         */
+        function showError(message) {
+            loadingSpinner.classList.add('hidden');
+            initialMessage.classList.add('hidden');
+            errorMessage.textContent = message;
+            errorMessage.classList.remove('hidden');
+            weatherInfoDiv.innerHTML = ''; // Clear previous weather info
+            weatherInfoDiv.appendChild(errorMessage); // Append error message to weather info div
+        }
+
+        /**
+         * Clears any error messages and loading spinners.
+         */
+        function clearMessages() {
+            loadingSpinner.classList.add('hidden');
+            errorMessage.classList.add('hidden');
+            initialMessage.classList.add('hidden');
+            weatherInfoDiv.innerHTML = ''; // Clear previous content
+        }
+
+        /**
+         * Fetches weather data from the OpenWeatherMap API.
+         * @param {string} url - The API endpoint URL.
+         */
+        async function fetchWeatherData(url) {
+            showLoading();
+            try {
+                const response = await fetch(url);
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
+                }
+                const data = await response.json();
+                displayWeather(data);
+            } catch (error) {
+                console.error('Error fetching weather data:', error);
+                showError(`Failed to fetch weather data: ${error.message}. Please try again.`);
+            }
+        }
+
+        /**
+         * Displays the fetched weather data on the page.
+         * @param {object} data - The weather data object from the API.
+         */
+        function displayWeather(data) {
+            clearMessages();
+
+            const { name, main, weather, wind, sys } = data;
+            const temperature = Math.round(main.temp - 273.15); // Convert Kelvin to Celsius
+            const feelsLike = Math.round(main.feels_like - 273.15);
+            const description = weather[0].description;
+            const iconCode = weather[0].icon;
+            const humidity = main.humidity;
+            const windSpeed = wind.speed;
+            const country = sys.country;
+
+            const weatherHtml = `
+                <h2 class="text-white">${name}, ${country}</h2>
+                <img src="https://openweathermap.org/img/wn/${iconCode}@2x.png" alt="${description}" class="weather-icon mx-auto">
+                <p class="temp">${temperature}°C</p>
+                <p class="text-lg capitalize">${description}</p>
+                <p>Feels like: ${feelsLike}°C</p>
+                <p>Humidity: ${humidity}%</p>
+                <p>Wind Speed: ${windSpeed} m/s</p>
+            `;
+            weatherInfoDiv.innerHTML = weatherHtml;
+        }
+
+        /**
+         * Handles fetching weather by location name/zip code.
+         */
+        async function handleGetWeatherByLocation() {
+            const location = locationInput.value.trim();
+            if (location) {
+                const url = `${BASE_URL}?q=${location}&appid=${API_KEY}`;
+                await fetchWeatherData(url);
+            } else {
+                showError('Please enter a city or zip code.');
+            }
+        }
+
+        /**
+         * Handles fetching weather by current geolocation.
+         */
+        function handleGetCurrentLocationWeather() {
+            showLoading();
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    async (position) => {
+                        const { latitude, longitude } = position.coords;
+                        const url = `${BASE_URL}?lat=${latitude}&lon=${longitude}&appid=${API_KEY}`;
+                        await fetchWeatherData(url);
+                    },
+                    (error) => {
+                        console.error('Geolocation error:', error);
+                        let message = 'Unable to retrieve your location.';
+                        if (error.code === error.PERMISSION_DENIED) {
+                            message = 'Location access denied. Please enable location services in your browser settings.';
+                        } else if (error.code === error.POSITION_UNAVAILABLE) {
+                            message = 'Location information is unavailable.';
+                        } else if (error.code === error.TIMEOUT) {
+                            message = 'The request to get user location timed out.';
+                        }
+                        showError(message);
+                    }
+                );
+            } else {
+                showError('Geolocation is not supported by your browser.');
+            }
+        }
+
+        // Event Listeners
+        getWeatherButton.addEventListener('click', handleGetWeatherByLocation);
+        getCurrentLocationButton.addEventListener('click', handleGetCurrentLocationWeather);
+        locationInput.addEventListener('keypress', (event) => {
+            if (event.key === 'Enter') {
+                handleGetWeatherByLocation();
+            }
+        });
+
+        // Initial message on load
+        window.onload = () => {
+             initialMessage.classList.remove('hidden');
+        };
+    </script>
+</body>
+</html>
